@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Balança Urbana</title>
+<style>
+:root{--bg:#120f2e;--ink:#f2efff;--accent:#2ee6c5;--warn:#ff7a45;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#wrap{position:relative;width:min(100%,960px)}
+canvas{width:100%;display:block;border-radius:12px;touch-action:none;background:#1c1747}
+#hud{display:flex;justify-content:space-between;width:min(100%,960px);padding:0 6px;box-sizing:border-box;font-size:17px;font-variant-numeric:tabular-nums}
+#msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(18,15,46,.72);border-radius:12px}
+#msg h1{margin:0 0 8px;font-size:clamp(28px,6vw,48px);letter-spacing:-.02em}
+#msg p{margin:4px 0;max-width:34ch;line-height:1.45;opacity:.9}
+button{margin-top:16px;padding:12px 26px;font-size:17px;font-weight:700;border:0;border-radius:999px;background:var(--accent);color:#06241f;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="hud"><span>Distância: <b id="dist">0</b> m</span><span>Estrelas: <b id="stars">0</b></span><span>Recorde: <b id="best">0</b> m</span></div>
+<div id="wrap">
+<canvas id="c" width="960" height="600" aria-label="Jogo de balançar entre prédios"></canvas>
+<div id="msg">
+<h1>Balança Urbana</h1>
+<p>Segure o clique, toque ou a barra de espaço para lançar a teia e balançar. Solte para voar.</p>
+<p>Pegue estrelas, fuja dos drones e não encoste na rua.</p>
+<button id="go">Jogar</button>
+</div>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=960,H=600,GROUND=H-40,G=0.42;
+const $=id=>document.getElementById(id);
+let p,cam,anchor,holding,items,nextX,score,stars,best=0,state='menu',t=0;
+
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+
+function reset(){
+  p={x:100,y:260,vx:5,vy:0};
+  cam=0;anchor=null;holding=false;items=[];nextX=500;score=0;stars=0;t=0;
+}
+function spawn(){
+  while(nextX<p.x+W*1.5){
+    const lvl=Math.min(1,p.x/12000);
+    items.push({k:'star',x:nextX,y:130+Math.random()*290,got:false});
+    if(Math.random()<0.25+lvl*0.35){
+      items.push({k:'drone',x:nextX+260+Math.random()*120,y:170+Math.random()*250,ph:Math.random()*6,sp:0.02+Math.random()*0.02});
+    }
+    nextX+=190+Math.random()*90;
+  }
+  items=items.filter(i=>i.x>cam-100);
+}
+function shoot(){
+  if(state!=='play'||anchor)return;
+  const th=0.87; // teia a ~50° da vertical, à frente
+  const c=Math.cos(th);
+  // comprimento limitado: o ponto fixo fica na tela e o fundo do arco não toca a rua
+  const L=Math.min(320,(p.y-30)/c,(GROUND-60-p.y)/(1-c));
+  if(L<70)return;
+  anchor={x:p.x+Math.sin(th)*L,y:p.y-c*L,L:L};
+}
+function release(){anchor=null}
+function down(e){e.preventDefault();holding=true;shoot()}
+function up(e){e.preventDefault();holding=false;release()}
+cv.addEventListener('pointerdown',down);
+window.addEventListener('pointerup',up);
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();down(e)}});
+window.addEventListener('keyup',e=>{if(e.code==='Space')up(e)});
+
+function step(){
+  t++;
+  p.vy+=G;
+  p.x+=p.vx;p.y+=p.vy;
+  if(anchor){
+    const dx=p.x-anchor.x,dy=p.y-anchor.y,d=Math.hypot(dx,dy);
+    if(d>anchor.L){
+      const nx=dx/d,ny=dy/d;
+      p.x=anchor.x+nx*anchor.L;p.y=anchor.y+ny*anchor.L;
+      const dot=p.vx*nx+p.vy*ny;
+      if(dot>0){p.vx-=nx*dot;p.vy-=ny*dot}
+    }
+    // impulso: a parte baixa do arco ganha velocidade (limite de 13)
+    const sp=Math.hypot(p.vx,p.vy);
+    if(p.y>anchor.y+anchor.L*0.55&&sp<13){p.vx*=1.006;p.vy*=1.006}
+    // solta ao chegar a ~75° à frente da vertical ou ao começar a voltar
+    if((p.x-anchor.x)>Math.sin(1.3)*anchor.L||(p.x>anchor.x&&p.vx<0))release();
+  }else{p.vx*=0.9995}
+  if(p.y<14){p.y=14;p.vy=Math.max(0,p.vy)}
+  cam+=((p.x-220)-cam)*0.12;
+  spawn();
+  for(const i of items){
+    if(i.k==='star'&&!i.got&&Math.hypot(i.x-p.x,i.y-p.y)<28){i.got=true;stars++}
+    if(i.k==='drone'){
+      const dy=Math.sin(t*i.sp+i.ph)*50;
+      if(Math.hypot(i.x-p.x,i.y+dy-p.y)<28)return over();
+    }
+  }
+  if(p.y>GROUND)return over();
+  score=Math.max(score,Math.floor(p.x/40));
+  $('dist').textContent=score;$('stars').textContent=stars;
+}
+function over(){
+  state='over';best=Math.max(best,score);$('best').textContent=best;
+  const m=$('msg');m.style.display='flex';
+  m.querySelector('h1').textContent='Você caiu na rua';
+  m.querySelectorAll('p')[0].textContent='Distância: '+score+' m — Estrelas: '+stars;
+  m.querySelectorAll('p')[1].textContent='Dica: solte a teia na subida do arco para sair com mais velocidade.';
+  $('go').textContent='Jogar de novo';
+}
+function start(){reset();state='play';$('msg').style.display='none'}
+$('go').onclick=start;
+
+function building(i){ // prédio determinístico no índice i
+  const w=70+rnd(i)*80,h=150+rnd(i+9)*260;return{w,h};
+}
+function drawCity(par,col,seed,alpha){
+  ctx.fillStyle=col;ctx.globalAlpha=alpha;
+  let x=-((cam*par)%1000),i=seed+Math.floor((cam*par)/1000)*8;
+  for(let k=0;x<W+200;k++){
+    const b=building(i+k);
+    ctx.fillRect(x,GROUND+40-b.h*(par+0.35),b.w,b.h*(par+0.35));
+    x+=b.w+6;
+  }
+  ctx.globalAlpha=1;
+}
+function draw(){
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#2a1b5e');g.addColorStop(.6,'#7a3d7c');g.addColorStop(1,'#f08a6b');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffe9b8';ctx.beginPath();ctx.arc(720,150,46,0,7);ctx.fill();
+  drawCity(.2,'#3a2568',1,1);drawCity(.45,'#2a1c52',40,1);drawCity(.8,'#1a1438',90,1);
+  // rua
+  ctx.fillStyle='#0c0a1f';ctx.fillRect(0,GROUND,W,H-GROUND);
+  ctx.fillStyle=anchor?'#2ee6c5':'#ff7a45';ctx.fillRect(0,GROUND,W,3);
+  // itens
+  for(const i of items){
+    const sx=i.x-cam;if(sx<-40||sx>W+40)continue;
+    if(i.k==='star'&&!i.got){
+      ctx.fillStyle='#ffd84a';ctx.beginPath();
+      for(let a=0;a<10;a++){const r=a%2?7:15,an=a*Math.PI/5-Math.PI/2+t*0.03;ctx.lineTo(sx+Math.cos(an)*r,i.y+Math.sin(an)*r)}
+      ctx.closePath();ctx.fill();
+    }else if(i.k==='drone'){
+      const y=i.y+Math.sin(t*i.sp+i.ph)*50;
+      ctx.fillStyle='#ff7a45';ctx.beginPath();ctx.ellipse(sx,y,20,9,0,0,7);ctx.fill();
+      ctx.fillStyle='#120f2e';ctx.fillRect(sx-8,y-3,16,5);
+      ctx.strokeStyle='#ffd0b8';ctx.lineWidth=3;ctx.beginPath();
+      const f=Math.sin(t*1.2)*8;ctx.moveTo(sx-26,y-12);ctx.lineTo(sx-26+f,y-12);ctx.moveTo(sx+26,y-12);ctx.lineTo(sx+26-f,y-12);ctx.stroke();
+    }
+  }
+  const px=p.x-cam;
+  // teia
+  if(anchor){
+    ctx.strokeStyle='#f2efff';ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(px,p.y-4);ctx.lineTo(anchor.x-cam,anchor.y);ctx.stroke();
+    ctx.fillStyle='#f2efff';ctx.beginPath();ctx.arc(anchor.x-cam,anchor.y,4,0,7);ctx.fill();
+  }
+  // herói (original): traje turquesa com listra amarela
+  const ang=Math.atan2(p.vy,p.vx);
+  ctx.save();ctx.translate(px,p.y);ctx.rotate(ang);
+  ctx.strokeStyle='#2ee6c5';ctx.lineWidth=7;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(8,0);ctx.stroke();
+  const l=Math.sin(t*0.3)*(anchor?2:7);
+  ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-22,-7+l);ctx.moveTo(-12,0);ctx.lineTo(-22,7-l);
+  ctx.moveTo(4,0);ctx.lineTo(anchor?14:12,anchor?-10:-8+l);ctx.stroke();
+  ctx.strokeStyle='#ffd84a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8,0);ctx.lineTo(2,0);ctx.stroke();
+  ctx.fillStyle='#2ee6c5';ctx.beginPath();ctx.arc(13,0,8,0,7);ctx.fill();
+  ctx.fillStyle='#120f2e';ctx.beginPath();ctx.ellipse(16,-1,4,3,0,0,7);ctx.fill();
+  ctx.restore();
+}
+function loop(){
+  if(state==='play')step();
+  else if(state==='menu'){t++;cam+=2}
+  draw();requestAnimationFrame(loop);
+}
+reset();loop();
+</script>
+</body>
+</html>
