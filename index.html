@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Jogo de navegador em que você balança entre prédios com uma teia, junta estrelas e desvia de drones.">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7277410338518864"
      crossorigin="anonymous"></script>
 <title>Balança Urbana</title>
@@ -18,9 +19,14 @@ canvas{width:100%;display:block;border-radius:12px;touch-action:none;background:
 #msg p{margin:4px 0;max-width:34ch;line-height:1.45;opacity:.9}
 button{margin-top:16px;padding:12px 26px;font-size:17px;font-weight:700;border:0;border-radius:999px;background:var(--accent);color:#06241f;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+nav{display:flex;gap:22px;font-size:16px}
+nav a{color:var(--accent)}
+nav a[aria-current="page"]{color:var(--ink);text-decoration:none;border-bottom:2px solid #ffd84a}
+a:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:4px}
 </style>
 </head>
 <body>
+<nav aria-label="Principal"><a href="index.html" aria-current="page">Jogar</a><a href="sobre.html">Sobre</a></nav>
 <div id="hud"><span>Distância: <b id="dist">0</b> m</span><span>Estrelas: <b id="stars">0</b></span><span>Recorde: <b id="best">0</b> m</span></div>
 <div id="wrap">
 <canvas id="c" width="960" height="600" aria-label="Jogo de balançar entre prédios"></canvas>
