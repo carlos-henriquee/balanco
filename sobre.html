@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sobre o Balança Urbana</title>
+<meta name="description" content="Como jogar o Balança Urbana, como a física do balanço funciona por dentro e quem criou o jogo.">
+<style>
+:root{--bg:#120f2e;--panel:#1c1747;--ink:#f2efff;--mute:#b9b2e0;--teal:#2ee6c5;--star:#ffd84a;--warn:#ff7a45;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 Georgia,"Iowan Old Style","Times New Roman",serif}
+a{color:var(--teal)}
+a:focus-visible{outline:3px solid var(--star);outline-offset:3px;border-radius:4px}
+header,main,footer{width:min(100% - 32px,720px);margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0;border-bottom:2px solid var(--panel);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header strong{font-size:20px;letter-spacing:-.01em}
+nav{display:flex;gap:20px}
+nav a[aria-current="page"]{color:var(--ink);text-decoration:none;border-bottom:2px solid var(--star)}
+h1,h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em;line-height:1.15}
+h1{font-size:clamp(34px,7vw,54px);margin:44px 0 12px}
+h2{font-size:26px;margin:48px 0 8px}
+.lead{font-size:21px;color:var(--mute);margin:0}
+ul{padding-left:1.2em}li{margin:6px 0}
+figure{margin:24px 0;background:var(--panel);border-radius:12px;padding:12px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font:14px/1.5 system-ui,sans-serif;color:var(--mute);padding:8px 6px 0}
+.play{display:inline-block;margin-top:8px;padding:12px 26px;border-radius:999px;background:var(--teal);color:#06241f;font:700 17px system-ui,sans-serif;text-decoration:none}
+footer{margin-top:64px;padding:24px 0 40px;border-top:2px solid var(--panel);color:var(--mute);font:14px/1.6 system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <strong>Balança Urbana</strong>
+  <nav aria-label="Principal"><a href="index.html">Jogar</a><a href="sobre.html" aria-current="page">Sobre</a></nav>
+</header>
+<main>
+  <h1>Sobre o Balança Urbana</h1>
+  <p class="lead">Um jogo de navegador em que você atravessa a cidade balançando numa teia, junta estrelas e desvia de drones. Tudo na tela é desenhado por código: não há imagens nem bibliotecas, só HTML, CSS e JavaScript.</p>
+  <a class="play" href="index.html">Jogar agora</a>
+
+  <h2>Como jogar</h2>
+  <p>Segure o clique do mouse, toque na tela ou segure a barra de espaço para lançar a teia. Enquanto você segura, o personagem balança. Ao soltar, ele voa com a velocidade que ganhou no arco.</p>
+  <ul>
+    <li>As estrelas valem pontos de coleta e aparecem em alturas variadas.</li>
+    <li>Os drones laranja oscilam para cima e para baixo; encostar neles termina a partida.</li>
+    <li>A rua também termina a partida. O placar mede a distância percorrida, em metros.</li>
+  </ul>
+
+  <h2>Dicas</h2>
+  <ul>
+    <li>Solte a teia na subida do arco: é aí que você sai com mais velocidade.</li>
+    <li>Lance a teia de novo logo depois de soltar, antes de começar a cair.</li>
+    <li>Mantenha o personagem no meio da tela. Perto da rua, a teia fica curta e o balanço perde força.</li>
+    <li>Observe o ritmo de cada drone antes de passar por ele.</li>
+  </ul>
+
+  <h2>A física do balanço</h2>
+  <p>A teia funciona como uma corda de comprimento fixo, presa a um ponto à frente e acima do personagem, a cerca de 50° da vertical. Em cada quadro, o jogo aplica a gravidade, move o personagem e confere a distância até o ponto de fixação. Se ela passar do comprimento da corda, o personagem é empurrado de volta para o círculo e perde a parte da velocidade que apontava para fora. Sobra apenas o movimento ao longo do arco, que é o de um pêndulo.</p>
+  <figure>
+    <svg viewBox="0 0 480 250" role="img" aria-labelledby="t d">
+      <title id="t">Diagrama do arco de um balanço</title>
+      <desc id="d">Um ponto de fixação no alto, uma corda que parte 50 graus atrás da vertical, passa pelo ponto mais baixo e é solta 75 graus à frente.</desc>
+      <path d="M94 152 A190 190 0 0 0 423 79" fill="none" stroke="#2ee6c5" stroke-width="3"/>
+      <g stroke="#b9b2e0" stroke-width="1.5" stroke-dasharray="5 5"><line x1="240" y1="30" x2="94" y2="152"/><line x1="240" y1="30" x2="423" y2="79"/><line x1="240" y1="30" x2="240" y2="220"/></g>
+      <circle cx="240" cy="30" r="6" fill="#f2efff"/><circle cx="94" cy="152" r="7" fill="#ffd84a"/><circle cx="423" cy="79" r="7" fill="#ff7a45"/><circle cx="240" cy="220" r="5" fill="#2ee6c5"/>
+      <g fill="#f2efff" font-family="system-ui,sans-serif" font-size="13">
+        <text x="252" y="26">ponto de fixação</text>
+        <text x="14" y="178">lançamento, 50° atrás</text>
+        <text x="256" y="238">ponto mais baixo</text>
+        <text x="300" y="68" text-anchor="start">solta aos 75°</text>
+      </g>
+    </svg>
+    <figcaption>O personagem percorre o arco em verde. A velocidade é máxima no ponto mais baixo.</figcaption>
+  </figure>
+  <p>Na parte baixa do arco a velocidade cresce 0,6% por quadro, até um limite de 13 pixels por quadro, o que faz os balanços encadeados ganharem embalo. A teia solta sozinha quando passa de cerca de 75° à frente da vertical ou quando o personagem começa a voltar. O comprimento da corda é limitado para que o ponto de fixação fique sempre na tela e o fundo do arco fique acima da rua.</p>
+
+  <h2>Quem fez</h2>
+  <p>O Balança Urbana é um projeto de Carlos, estudante de Ciência da Computação, feito para estudar simulação física e programação de jogos no navegador. O nome, o personagem, o cenário e os inimigos são originais.</p>
+
+  <h2>Contato</h2>
+  <p>Sugestões, bugs e ideias para novas fases são bem-vindos: <a href="mailto:seu-email@exemplo.com">seu-email@exemplo.com</a>.</p>
+</main>
+<footer>© 2026 Balança Urbana. Jogo e código originais.</footer>
+</body>
+</html>
